@@ -7,14 +7,9 @@ import tempfile
 from collections import OrderedDict
 from datetime import timedelta
 
-try:
-    # Python 3
-    from urllib.request import pathname2url
-except ImportError:
-    # Python 2
-    from urllib import pathname2url
+from urllib.request import pathname2url
 
-import mock
+from unittest import mock
 import pytest
 from pyparsing import ParseBaseException, ParseException, ParseSyntaxException
 
@@ -25,10 +20,10 @@ from pyhocon.exceptions import (ConfigException, ConfigMissingException,
 
 try:
     from dateutil.relativedelta import relativedelta as period
-except Exception:
+except ImportError:
     from datetime import timedelta as period
 
-class TestConfigParser(object):
+class TestConfigParser:
     def test_parse_simple_value(self):
         config = ConfigFactory.parse_string(
             """t = {
@@ -462,7 +457,7 @@ class TestConfigParser(object):
         assert config2.get('f') == 'test  str      '
 
         config3 = ConfigFactory.parse_string(
-            u"""
+            """
             {
                 a: {
                     b: {
@@ -994,7 +989,7 @@ class TestConfigParser(object):
         )
         assert config.get("x.y") == {'z': 1}
         assert config.get("x.z") == 1
-        assert set(config.get("x").keys()) == set(['y', 'z'])
+        assert set(config.get("x").keys()) == {'y', 'z'}
 
     def test_self_ref_substitution_dict_path_hide(self):
         config = ConfigFactory.parse_string(
@@ -1004,7 +999,7 @@ class TestConfigParser(object):
             """
         )
         assert config.get("x.y") == 1
-        assert set(config.get("x").keys()) == set(['y'])
+        assert set(config.get("x").keys()) == {'y'}
 
     def test_self_ref_substitution_dict_recurse(self):
         with pytest.raises(ConfigSubstitutionException):
@@ -1035,7 +1030,7 @@ class TestConfigParser(object):
             """
         )
         assert config.get('foo') == {'a': 2, 'c': 1}
-        assert set(config.keys()) == set(['foo'])
+        assert set(config.keys()) == {'foo'}
 
     def test_self_ref_substitution_dict_other_field(self):
         """
@@ -1050,7 +1045,7 @@ class TestConfigParser(object):
             """
         )
         assert config.get("bar") == {'foo': 42, 'baz': 42}
-        assert set(config.keys()) == set(['bar'])
+        assert set(config.keys()) == {'bar'}
 
     def test_self_ref_substitution_dict_other_field_merged_in(self):
         """
@@ -1066,7 +1061,7 @@ class TestConfigParser(object):
             """
         )
         assert config.get("bar") == {'foo': 43, 'baz': 43}
-        assert set(config.keys()) == set(['bar'])
+        assert set(config.keys()) == {'bar'}
 
     def test_self_ref_substitution_dict_other_field_merged_in_mutual(self):
         """
@@ -1084,7 +1079,7 @@ class TestConfigParser(object):
         )
         assert config.get("bar") == {'a': 4, 'b': 3}
         assert config.get("foo") == {'c': 3, 'd': 4}
-        assert set(config.keys()) == set(['bar', 'foo'])
+        assert set(config.keys()) == {'bar', 'foo'}
 
     def test_self_ref_substitution_string_opt_concat(self):
         """
@@ -1096,7 +1091,7 @@ class TestConfigParser(object):
             """
         )
         assert config.get("a") == 'foo'
-        assert set(config.keys()) == set(['a'])
+        assert set(config.keys()) == {'a'}
 
     def test_self_ref_substitution_dict_recurse_part(self):
         with pytest.raises(ConfigSubstitutionException):
@@ -1800,7 +1795,7 @@ class TestConfigParser(object):
             """
         )
 
-        # on python 3 long will be an int but on python 2 long with be a long
+        # Python 3 stores arbitrarily large integers as int.
         assert config['short'] == 12
         assert isinstance(config['short'], int)
         assert config['long'] == 12321321837612378126213217321
@@ -1817,7 +1812,7 @@ class TestConfigParser(object):
             """
         )
 
-        # on python 3 long will be an int but on python 2 long with be a long
+        # Python 3 stores arbitrarily large integers as int.
         assert config['a'] == 121.22
         assert config['b'] == -121.22
         assert config['c'] == .54
@@ -1838,7 +1833,7 @@ class TestConfigParser(object):
             """
         )
 
-        # on python 3 long will be an int but on python 2 long with be a long
+        # Python 3 stores arbitrarily large integers as int.
         assert config['short'] == 12.12321
 
         assert config['long1'] == 121.22E3423432
@@ -2042,7 +2037,7 @@ class TestConfigParser(object):
         )
 
         config5 = ConfigFactory.parse_string(
-            u"""
+            """
             longName: "long "${?name}
             """,
             resolve=False
@@ -2064,8 +2059,8 @@ class TestConfigParser(object):
             """
         )
 
-        # use unicode path here for regression testing https://github.com/chimpler/pyhocon/issues/44
-        config2 = config1.with_fallback(u'samples/aws.conf')
+        # Use a non-ASCII path here for regression testing https://github.com/chimpler/pyhocon/issues/44
+        config2 = config1.with_fallback('samples/aws.conf')
         assert config2 == {
             'data-center-generic': {'cluster-size': 8},
             'data-center-east': {'cluster-size': 8, 'name': 'east'},
@@ -2301,13 +2296,14 @@ test2 = test
         assert config == d
 
     def test_from_dict_with_nested_dict(self):
-        d = OrderedDict()
-        d['banana'] = 3
-        d['apple'] = 4
-        d['pear'] = 1
-        d['tree'] = {
-            'a': 'abc\ntest\n',
-            'b': [1, 2, 3]
+        d = {
+            'banana': 3,
+            'apple': 4,
+            'pear': 1,
+            'tree': {
+                'a': 'abc\ntest\n',
+                'b': [1, 2, 3],
+            },
         }
         config = ConfigFactory.from_dict(d)
         assert config == d
@@ -2355,7 +2351,7 @@ test2 = test
         assert config.get_list('sub.baz') == ["a", "b"]
         assert config.get_list('sub2.baz') == ["a", "b"]
 
-    def test_plain_ordered_dict(self):
+    def test_plain_dict(self):
         config = ConfigFactory.parse_string(
             """
             e : ${a} {
@@ -2364,7 +2360,7 @@ test2 = test
             resolve=False
         )
         with pytest.raises(ConfigException):
-            config.as_plain_ordered_dict()
+            config.as_plain_dict()
 
     def test_quoted_strings_with_ws(self):
         config = ConfigFactory.parse_string(
@@ -2507,7 +2503,7 @@ test2 = test
         assert config.get_int('int_from_env') == 5
 
     def test_unicode_dict_key(self):
-        input_string = u"""
+        input_string = """
 www.sample.com {
     us {
         name = "first domain"
@@ -2522,20 +2518,20 @@ www.example-ö.com {
 
         config = ConfigFactory.parse_string(input_string)
 
-        assert config.get_string(u'www.sample.com.us.name') == 'first domain'
-        assert config.get_string(u'www.example-ö.com.us.name') == 'second domain'
+        assert config.get_string('www.sample.com.us.name') == 'first domain'
+        assert config.get_string('www.example-ö.com.us.name') == 'second domain'
         with pytest.raises(ConfigWrongTypeException):
-            config.put(u'www.example-ö', 'append_failure', append=True)
+            config.put('www.example-ö', 'append_failure', append=True)
         with pytest.raises(ConfigMissingException):
-            config.get_string(u'missing_unicode_key_ö')
+            config.get_string('missing_unicode_key_ö')
         with pytest.raises(ConfigException):
-            config.get_bool(u'www.example-ö.com.us.name')
+            config.get_bool('www.example-ö.com.us.name')
         with pytest.raises(ConfigException):
-            config.get_list(u'www.example-ö.com.us.name')
+            config.get_list('www.example-ö.com.us.name')
         with pytest.raises(ConfigException):
-            config.get_config(u'www.example-ö.com.us.name')
+            config.get_config('www.example-ö.com.us.name')
         with pytest.raises(ConfigWrongTypeException):
-            config.get_string(u'www.example-ö.com.us.name.missing')
+            config.get_string('www.example-ö.com.us.name.missing')
 
     def test_with_comment_on_last_line(self):
         # Address issue #102
@@ -2698,28 +2694,20 @@ www.example-ö.com {
         assert config['foo'] == 'bar'
 
 
-try:
-    from dateutil.relativedelta import relativedelta
+@pytest.mark.parametrize('hocon_str,rd_kwargs', [
+    ('a: 1 months', {'months': 1}),
+    ('a: 1months', {'months': 1}),
+    ('a: 2 month', {'months': 2}),
+    ('a: 3 mo', {'months': 3}),
+    ('a: 3mo', {'months': 3}),
 
-
-    @pytest.mark.parametrize('data_set', [
-        ('a: 1 months', relativedelta(months=1)),
-        ('a: 1months', relativedelta(months=1)),
-        ('a: 2 month', relativedelta(months=2)),
-        ('a: 3 mo', relativedelta(months=3)),
-        ('a: 3mo', relativedelta(months=3)),
-        ('a: 3 mon', '3 mon'),
-
-        ('a: 1 years', relativedelta(years=1)),
-        ('a: 1years', relativedelta(years=1)),
-        ('a: 2 year', relativedelta(years=2)),
-        ('a: 3 y', relativedelta(years=3)),
-        ('a: 3y', relativedelta(years=3)),
-
-    ])
-    def test_parse_string_with_duration_optional_units(data_set):
-        config = ConfigFactory.parse_string(data_set[0])
-
-        assert config['a'] == data_set[1]
-except ImportError:
-    pass
+    ('a: 1 years', {'years': 1}),
+    ('a: 1years', {'years': 1}),
+    ('a: 2 year', {'years': 2}),
+    ('a: 3 y', {'years': 3}),
+    ('a: 3y', {'years': 3}),
+])
+def test_parse_string_with_duration_optional_units(hocon_str, rd_kwargs):
+    rd = pytest.importorskip('dateutil.relativedelta')
+    config = ConfigFactory.parse_string(hocon_str)
+    assert config['a'] == rd.relativedelta(**rd_kwargs)

@@ -1,6 +1,8 @@
 # -*- encoding: utf-8 -*-
 from datetime import timedelta
 
+import pytest
+
 from pyhocon import ConfigTree
 from pyhocon.converter import HOCONConverter
 
@@ -9,7 +11,7 @@ def to_json(obj):
     return HOCONConverter.to_json(ConfigTree(obj), compact=True, indent=1)
 
 
-class TestConverterToJson(object):
+class TestConverterToJson:
     def test_escape_control_characters(self):
         assert '{\n "a": "\\u0000"\n}' == to_json({'a': '\x00'})
         assert '{\n "a": "\\u0001"\n}' == to_json({'a': '\x01'})
@@ -61,7 +63,7 @@ def to_hocon(obj):
     return HOCONConverter.to_hocon(ConfigTree(obj))
 
 
-class TestConverterToHocon(object):
+class TestConverterToHocon:
     def test_escape_control_characters(self):
         assert r'a = "\u0000"' == to_hocon({'a': '\x00'})
         assert r'a = "\u0001"' == to_hocon({'a': '\x01'})
@@ -116,15 +118,13 @@ class TestConverterToHocon(object):
             assert expected_result == to_hocon({'td': time_delta})
 
     def test_format_relativedelta(self):
-        try:
-            from dateutil.relativedelta import relativedelta
-        except Exception:
-            return
-
-        for time_delta, expected_result in ((relativedelta(seconds=0), 'td = 0 seconds'),
-                                            (relativedelta(hours=0), 'td = 0 seconds'),
-                                            (relativedelta(days=5), 'td = 5 days'),
-                                            (relativedelta(weeks=3), 'td = 21 days'),
-                                            (relativedelta(hours=2), 'td = 2 hours'),
-                                            (relativedelta(minutes=43), 'td = 43 minutes'),):
+        rd = pytest.importorskip('dateutil.relativedelta')
+        for time_delta, expected_result in (
+            (rd.relativedelta(seconds=0), 'td = 0 seconds'),
+            (rd.relativedelta(hours=0), 'td = 0 seconds'),
+            (rd.relativedelta(days=5), 'td = 5 days'),
+            (rd.relativedelta(weeks=3), 'td = 21 days'),
+            (rd.relativedelta(hours=2), 'td = 2 hours'),
+            (rd.relativedelta(minutes=43), 'td = 43 minutes'),
+        ):
             assert expected_result == to_hocon({'td': time_delta})

@@ -1,29 +1,22 @@
-from collections import OrderedDict
 from pyparsing import col, lineno
 import re
 import copy
 from pyhocon.exceptions import ConfigException, ConfigWrongTypeException, ConfigMissingException
 
-try:
-    basestring
-except NameError:  # pragma: no cover
-    basestring = str
-    unicode = str
 
-
-class UndefinedKey(object):
+class UndefinedKey:
     pass
 
 
-class NonExistentKey(object):
+class NonExistentKey:
     pass
 
 
-class NoneValue(object):
+class NoneValue:
     pass
 
 
-class ConfigTree(OrderedDict):
+class ConfigTree(dict):
     KEY_SEP = '.'
 
     def __init__(self, *args, **kwds):
@@ -137,7 +130,7 @@ class ConfigTree(OrderedDict):
 
                 else:
                     raise ConfigWrongTypeException(
-                        u"Cannot concatenate the list {key}: {value} to {prev_value} of {type}".format(
+                        'Cannot concatenate the list {key}: {value} to {prev_value} of {type}'.format(
                             key='.'.join(key_path),
                             value=value,
                             prev_value=l_value,
@@ -174,7 +167,7 @@ class ConfigTree(OrderedDict):
         if elt is UndefinedKey:
             if default is UndefinedKey:
                 raise ConfigMissingException(
-                    u"No configuration setting found for key {key}".format(key='.'.join(key_path[:key_index + 1])))
+                    'No configuration setting found for key {key}'.format(key='.'.join(key_path[:key_index + 1])))
             else:
                 return default
 
@@ -190,7 +183,7 @@ class ConfigTree(OrderedDict):
         else:
             if default is UndefinedKey:
                 raise ConfigWrongTypeException(
-                    u"{key} has type {type} rather than dict".format(key='.'.join(key_path[:key_index + 1]),
+                    '{key} has type {type} rather than dict'.format(key='.'.join(key_path[:key_index + 1]),
                                                                      type=type(elt).__name__))
             else:
                 return default
@@ -219,7 +212,7 @@ class ConfigTree(OrderedDict):
         """Put a value in the tree (dot separated)
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param value: value to put
         """
         self._put(ConfigTree.parse_key(key), value, append)
@@ -228,7 +221,7 @@ class ConfigTree(OrderedDict):
         """Get a value from the tree
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: object
         :return: value in the tree located at key
@@ -239,17 +232,17 @@ class ConfigTree(OrderedDict):
         """Return string representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
-        :type default: basestring
+        :type default: str
         :return: string value
-        :type return: basestring
+        :type return: str
         """
         value = self.get(key, default)
         if value is None:
             return None
 
-        string_value = unicode(value)
+        string_value = str(value)
         if isinstance(value, bool):
             string_value = string_value.lower()
         return string_value
@@ -262,7 +255,7 @@ class ConfigTree(OrderedDict):
         and pops the last value out of the dict.
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: object
         :param default: default value if key not found
@@ -286,7 +279,7 @@ class ConfigTree(OrderedDict):
         """Return int representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: int
         :return: int value
@@ -297,13 +290,13 @@ class ConfigTree(OrderedDict):
             return int(value) if value is not None else None
         except (TypeError, ValueError):
             raise ConfigException(
-                u"{key} has type '{type}' rather than 'int'".format(key=key, type=type(value).__name__))
+                '{key} has type \'{type}\' rather than \'int\''.format(key=key, type=type(value).__name__))
 
     def get_float(self, key, default=UndefinedKey):
         """Return float representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: float
         :return: float value
@@ -314,13 +307,13 @@ class ConfigTree(OrderedDict):
             return float(value) if value is not None else None
         except (TypeError, ValueError):
             raise ConfigException(
-                u"{key} has type '{type}' rather than 'float'".format(key=key, type=type(value).__name__))
+                '{key} has type \'{type}\' rather than \'float\''.format(key=key, type=type(value).__name__))
 
     def get_bool(self, key, default=UndefinedKey):
         """Return boolean representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: bool
         :return: boolean value
@@ -341,13 +334,13 @@ class ConfigTree(OrderedDict):
             return bool_conversions[string_value]
         except KeyError:
             raise ConfigException(
-                u"{key} does not translate to a Boolean value".format(key=key))
+                '{key} does not translate to a Boolean value'.format(key=key))
 
     def get_list(self, key, default=UndefinedKey):
         """Return list representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: list
         :return: list value
@@ -362,19 +355,19 @@ class ConfigTree(OrderedDict):
                 if re.match('^[1-9][0-9]*$|0', k):
                     lst.append(v)
                 else:
-                    raise ConfigException(u"{key} does not translate to a list".format(key=key))
+                    raise ConfigException('{key} does not translate to a list'.format(key=key))
             return lst
         elif value is None:
             return None
         else:
             raise ConfigException(
-                u"{key} has type '{type}' rather than 'list'".format(key=key, type=type(value).__name__))
+                '{key} has type \'{type}\' rather than \'list\''.format(key=key, type=type(value).__name__))
 
     def get_config(self, key, default=UndefinedKey):
         """Return tree config representation of value found at key
 
         :param key: key to use (dot separated). E.g., a.b.c
-        :type key: basestring
+        :type key: str
         :param default: default value if key not found
         :type default: config
         :return: config value
@@ -387,7 +380,7 @@ class ConfigTree(OrderedDict):
             return None
         else:
             raise ConfigException(
-                u"{key} has type '{type}' rather than 'config'".format(key=key, type=type(value).__name__))
+                '{key} has type \'{type}\' rather than \'config\''.format(key=key, type=type(value).__name__))
 
     def __getitem__(self, item):
         val = self.get(item)
@@ -395,13 +388,12 @@ class ConfigTree(OrderedDict):
             raise KeyError(item)
         return val
 
-    try:
-        from collections import _OrderedDictItemsView
-    except ImportError:  # pragma: nocover
-        pass
-    else:
-        def items(self):  # pragma: nocover
-            return self._OrderedDictItemsView(self)
+    def copy(self):
+        # dict.copy() returns a plain dict; we need to preserve the ConfigTree subclass type.
+        return self.__class__(self)
+
+    def items(self):
+        return [(k, None if isinstance(v, NoneValue) else v) for k, v in super(ConfigTree, self).items()]
 
     def __getattr__(self, item):
         val = self.get(item, NonExistentKey)
@@ -430,29 +422,33 @@ class ConfigTree(OrderedDict):
             ConfigParser.resolve_substitutions(result)
         return result
 
-    def as_plain_ordered_dict(self):
-        """return a deep copy of this config as a plain OrderedDict
+    def as_plain_dict(self):
+        """Return a deep copy of this config as a plain dict.
 
         The config tree should be fully resolved.
 
         This is useful to get an object with no special semantics such as path expansion for the keys.
-        In particular this means that keys that contain dots are not surrounded with '"' in the plain OrderedDict.
+        In particular this means that keys that contain dots are not surrounded with '"' in the plain dict.
 
-        :return: this config as an OrderedDict
-        :type return: OrderedDict
+        :return: this config as a dict
+        :rtype: dict
         """
 
         def plain_value(v):
             if isinstance(v, list):
                 return [plain_value(e) for e in v]
             elif isinstance(v, ConfigTree):
-                return v.as_plain_ordered_dict()
+                return v.as_plain_dict()
             else:
                 if isinstance(v, ConfigValues):
-                    raise ConfigException("The config tree contains unresolved elements")
+                    raise ConfigException('The config tree contains unresolved elements')
                 return v
 
-        return OrderedDict((key.strip('"'), plain_value(value)) for key, value in self.items())
+        return dict((key.strip('"'), plain_value(value)) for key, value in self.items())
+
+    def as_plain_ordered_dict(self):
+        """Deprecated: use as_plain_dict() instead."""
+        return self.as_plain_dict()
 
 
 class ConfigList(list):
@@ -465,12 +461,12 @@ class ConfigList(list):
                 value.key = index
 
 
-class ConfigInclude(object):
+class ConfigInclude:
     def __init__(self, tokens):
         self.tokens = tokens
 
 
-class ConfigValues(object):
+class ConfigValues:
     def __init__(self, tokens, instring, loc):
         self.tokens = tokens
         self.parent = None
@@ -522,7 +518,7 @@ class ConfigValues(object):
             if isinstance(v, ConfigQuotedString):
                 return v.value + ('' if last else v.ws)
             else:
-                return '' if v is None else unicode(v)
+                return '' if v is None else str(v)
 
         if self.has_substitution():
             return self
@@ -601,7 +597,7 @@ class ConfigValues(object):
         return '[ConfigValues: ' + ','.join(str(o) for o in self.tokens) + ']'
 
 
-class ConfigSubstitution(object):
+class ConfigSubstitution:
     def __init__(self, variable, optional, ws, instring, loc):
         self.variable = variable
         self.optional = optional
@@ -618,12 +614,12 @@ class ConfigSubstitution(object):
         return '[ConfigSubstitution: ' + self.variable + ']'
 
 
-class ConfigUnquotedString(unicode):
+class ConfigUnquotedString(str):
     def __new__(cls, value):
         return super(ConfigUnquotedString, cls).__new__(cls, value)
 
 
-class ConfigQuotedString(object):
+class ConfigQuotedString:
     def __init__(self, value, ws, instring, loc):
         self.value = value
         self.ws = ws
